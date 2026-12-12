@@ -83,6 +83,12 @@ export const ALCANCE_MATRIZ_MAPEO = {
  * introduce y que no existen en ninguna de las dos plataformas. */
 export type TerminoNuevo = {
   termino: string
+  /** RF-01 pide nombre, tipo de dato y ejemplo por cada término nuevo. El tipo
+   * es el del contrato (`lib/tipos/canonico.ts`), no una descripción libre. */
+  tipoDato: string
+  /** Un valor posible, con la misma regla que la matriz: describe la forma o
+   * cita un valor de catálogo; nunca copia un registro del sandbox. */
+  ejemplo: string
   definicion: string
   porQueExiste: string
 }
@@ -731,10 +737,10 @@ export function metadatosCampo(
 ): MetadatosCampo | null {
   if (!nombre) return NO_APLICA
   if (SIN_TIPO_CONFIRMADO.has(nombre)) return NO_CONFIRMADO
-  const catalogo = plataforma === 'Prisma' ? METADATOS_PRISMA : METADATOS_STARTRACK
+  const catálogo = plataforma === 'Prisma' ? METADATOS_PRISMA : METADATOS_STARTRACK
   // `null` = falta la entrada en el catálogo. No es lo mismo que "no
   // confirmado", y la prueba lo trata como error en vez de mostrarlo.
-  return catalogo[nombre] ?? null
+  return catálogo[nombre] ?? null
 }
 
 function cardinalidadDe(fila: FilaMapeoBase): CardinalidadMapeo {
@@ -765,6 +771,8 @@ export const MATRIZ_MAPEO: FilaMapeo[] = MATRIZ_MAPEO_BASE.map((fila) => ({
 export const TERMINOS_NUEVOS: TerminoNuevo[] = [
   {
     termino: 'veredicto',
+    tipoDato: 'Catálogo de 4 valores: COHERENTE | ATENCION | EN_RIESGO | SIN_EVIDENCIA',
+    ejemplo: 'EN_RIESGO (valor de catálogo)',
     definicion:
       'El tercer estado que ECON NECT calcula, distinto del de Prisma y del de Startrack, para responder si la operación de un equipo es consistente.',
     porQueExiste:
@@ -772,6 +780,8 @@ export const TERMINOS_NUEVOS: TerminoNuevo[] = [
   },
   {
     termino: 'confianza',
+    tipoDato: 'Entero de 0 a 100',
+    ejemplo: '75 (porcentaje de respaldo)',
     definicion:
       'Número de 0 a 100 que expresa cuánta evidencia sostiene el veredicto calculado.',
     porQueExiste:
@@ -779,6 +789,8 @@ export const TERMINOS_NUEVOS: TerminoNuevo[] = [
   },
   {
     termino: 'linaje',
+    tipoDato: 'Objeto: plataforma, endpoint, campo, valorCrudo, hora de lectura',
+    ejemplo: '{ plataforma: startrack, endpoint: ajax/vehicles.php, campo: status } (forma del valor)',
     definicion:
       'El rastro de un valor: plataforma, endpoint, campo, valor crudo y hora de lectura.',
     porQueExiste:
@@ -786,6 +798,8 @@ export const TERMINOS_NUEVOS: TerminoNuevo[] = [
   },
   {
     termino: 'nivelDeCascadaDeUbicacion',
+    tipoDato: 'Entero 1 | 2 | 3',
+    ejemplo: '2 = geocerca de la tarea de traslado',
     definicion:
       'Cuál de los tres niveles de resolución de ubicación se usó para mostrar dónde está un equipo: telemetría, geocerca de la tarea de traslado, o geocerca del proyecto asignado.',
     porQueExiste:
@@ -793,13 +807,26 @@ export const TERMINOS_NUEVOS: TerminoNuevo[] = [
   },
   {
     termino: 'objetoDescrito',
+    tipoDato: 'Catálogo de 3 valores: recurso | tarea | falla',
+    ejemplo: 'tarea (valor de catálogo)',
     definicion:
       'Etiqueta que dice si un estado de origen describe el recurso, una tarea o una falla.',
     porQueExiste:
       'Resuelve el Caso de Uso 02: dos estados distintos pueden ser ambos correctos porque describen objetos distintos, y sin esta etiqueta esa distinción se pierde (01 Parte C.3, D.3).',
   },
   {
+    termino: 'dentroDeGeocerca',
+    tipoDato: 'Booleano o null (null = no se pudo concluir)',
+    ejemplo: 'false = la posición en vivo cae fuera del radio de su geocerca',
+    definicion:
+      'Si la posición en vivo del equipo cae dentro del radio de la geocerca de su proyecto. `null` cuando falta el radio o la posición, que no es lo mismo que estar fuera.',
+    porQueExiste:
+      'Prisma sabe a qué proyecto pertenece el equipo y Startrack dónde está y cuál es el radio de la geocerca, pero ninguna cruza las dos cosas. Es el dato que hace medible el caso que el brief pone de ejemplo.',
+  },
+  {
     termino: 'identidadResuelta',
+    tipoDato: 'Booleano',
+    ejemplo: 'true = el equipo de Prisma encontró su contraparte',
     definicion:
       'Booleano que dice si el equipo de Prisma encontró su contraparte en Startrack.',
     porQueExiste:
@@ -810,6 +837,16 @@ export const TERMINOS_NUEVOS: TerminoNuevo[] = [
 function csvEscape(valor: string): string {
   if (/[",\n]/.test(valor)) return `"${valor.replace(/"/g, '""')}"`
   return valor
+}
+
+/** Exportación del inventario de términos nuevos a CSV (RF-01 + RNF-02): el
+ * entregable tiene que ser reutilizable, no solo legible en pantalla. */
+export function terminosACsv(terminos: TerminoNuevo[]): string {
+  const encabezado = ['termino', 'tipoDato', 'ejemplo', 'definicion', 'porQueExiste']
+  const lineas = terminos.map((t) =>
+    [t.termino, t.tipoDato, t.ejemplo, t.definicion, t.porQueExiste].map(csvEscape).join(','),
+  )
+  return [encabezado.join(','), ...lineas].join('\n')
 }
 
 /** Exportación de la matriz a CSV, para el botón de la pantalla y para el

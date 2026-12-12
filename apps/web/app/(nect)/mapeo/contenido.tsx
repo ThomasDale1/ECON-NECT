@@ -15,6 +15,7 @@ import {
   ALCANCE_MATRIZ_MAPEO,
   MATRIZ_MAPEO,
   TERMINOS_NUEVOS,
+  terminosACsv,
   matrizACsv,
   type TipoRelacion,
 } from '@/lib/mapeo/matriz'
@@ -293,18 +294,43 @@ export function ContenidoMapeo() {
           </div>
 
           <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">
-              Entregable 1 — inventario de términos nuevos
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Campos que ECONNECT introduce y que no existen en ninguna de las
-              dos plataformas.
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  Entregable 1 — inventario de términos nuevos
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Campos que ECON NECT introduce y que no existen en ninguna de las dos
+                  plataformas. Cada uno con su tipo de dato y un valor de ejemplo.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={() =>
+                  descargarCsv('terminos-nuevos.csv', terminosACsv(TERMINOS_NUEVOS))
+                }
+              >
+                Exportar CSV
+              </Button>
+            </div>
             <div className="flex flex-col gap-3">
               {TERMINOS_NUEVOS.map((termino) => (
-                <div key={termino.termino} className="border-t border-border pt-3 first:border-t-0 first:pt-0">
-                  <p className="font-mono text-sm font-semibold">{termino.termino}</p>
+                <div
+                  key={termino.termino}
+                  className="border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <p className="font-mono text-sm font-semibold">{termino.termino}</p>
+                    <Badge variant="outline" className="font-normal">
+                      {termino.tipoDato}
+                    </Badge>
+                  </div>
                   <p className="text-sm">{termino.definicion}</p>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    Ejemplo: {termino.ejemplo}
+                  </p>
                   <p className="text-xs text-muted-foreground">{termino.porQueExiste}</p>
                 </div>
               ))}
